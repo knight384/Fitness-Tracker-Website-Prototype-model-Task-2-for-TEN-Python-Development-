@@ -1,0 +1,421 @@
+{% extends "dashboard/layout.html" %}
+{% block title %}Profile Settings — AERO-FIT{% endblock %}
+{% block page_title %}Profile Settings{% endblock %}
+
+{% block content %}
+<div class="flex flex-col gap-stack-gap-md max-w-[900px]">
+
+  <!-- ── Profile Header Card ──────────────────────────────────────────────── -->
+  <div class="glass-card p-6 rounded-2xl flex flex-col sm:flex-row items-center sm:items-start gap-6">
+    <!-- Avatar -->
+    <div class="relative shrink-0">
+      <div class="w-24 h-24 rounded-full bg-surface-container-high border-2 border-primary-container
+                  ambient-glow flex items-center justify-center overflow-hidden">
+        {% if current_user.avatar_url %}
+          <img src="{{ current_user.avatar_url }}" alt="Avatar" class="w-full h-full object-cover"/>
+        {% else %}
+          <span class="material-symbols-outlined text-4xl text-primary-container">person</span>
+        {% endif %}
+      </div>
+      <div class="absolute -bottom-1 -right-1 w-7 h-7 bg-primary-container rounded-full
+                  flex items-center justify-center cursor-pointer hover:bg-primary-fixed transition-colors">
+        <span class="material-symbols-outlined text-[#0A0A0A] text-sm">photo_camera</span>
+      </div>
+    </div>
+
+    <!-- User Info -->
+    <div class="flex flex-col gap-1 text-center sm:text-left">
+      <h2 class="font-headline-lg-mobile text-headline-lg-mobile font-bold text-on-surface">
+        {{ current_user.full_name or current_user.username }}
+      </h2>
+      <p class="font-body-sm text-body-sm text-on-surface-variant">{{ current_user.email }}</p>
+      <div class="flex items-center gap-2 justify-center sm:justify-start mt-1">
+        <span class="px-3 py-1 rounded-full bg-primary-container/10 text-primary-container
+                     font-label-caps text-label-caps">{{ current_user.fitness_level }}</span>
+        <span class="font-body-sm text-body-sm text-on-surface-variant">
+          Member since {{ current_user.created_at.strftime('%b %Y') }}
+        </span>
+      </div>
+    </div>
+
+    <!-- Quick Stats -->
+    <div class="sm:ml-auto flex gap-6 text-center">
+      <div>
+        <p class="font-stats-numeric text-title-md text-on-surface font-bold neon-text-glow">
+          {{ current_user.workouts.count() }}
+        </p>
+        <p class="font-label-caps text-label-caps text-on-surface-variant">WORKOUTS</p>
+      </div>
+      <div>
+        <p class="font-stats-numeric text-title-md text-on-surface font-bold">
+          {{ current_user.bmi_records.count() }}
+        </p>
+        <p class="font-label-caps text-label-caps text-on-surface-variant">BMI LOGS</p>
+      </div>
+      <div>
+        <p class="font-stats-numeric text-title-md text-on-surface font-bold">
+          {{ current_user.water_logs.count() }}
+        </p>
+        <p class="font-label-caps text-label-caps text-on-surface-variant">WATER LOGS</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Flash Messages -->
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="flex flex-col gap-2">
+        {% for category, message in messages %}
+          <div class="flash-{{ category }} px-4 py-3 rounded-lg flex items-center justify-between">
+            <span class="font-body-sm text-body-sm">{{ message }}</span>
+            <button onclick="this.parentElement.remove()">
+              <span class="material-symbols-outlined text-sm opacity-60">close</span>
+            </button>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  <!-- ── Tab Navigation ───────────────────────────────────────────────────── -->
+  <div class="flex gap-1 bg-surface-container p-1 rounded-xl" id="tabNav">
+    {% for tab_id, tab_label, tab_icon in [
+      ("account",  "Account",      "manage_accounts"),
+      ("body",     "Body Metrics", "monitor_weight"),
+      ("water",    "Hydration",    "water_drop"),
+      ("password", "Security",     "lock"),
+    ] %}
+    <button onclick="switchTab('{{ tab_id }}')"
+            id="tab-btn-{{ tab_id }}"
+            class="flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-lg
+                   font-label-caps text-label-caps transition-all duration-200
+                   tab-btn text-on-surface-variant hover:text-on-surface">
+      <span class="material-symbols-outlined text-sm">{{ tab_icon }}</span>
+      <span class="hidden sm:inline">{{ tab_label }}</span>
+    </button>
+    {% endfor %}
+  </div>
+
+  <!-- ══ TAB: Account Info ══════════════════════════════════════════════════ -->
+  <div id="tab-account" class="tab-panel glass-card p-8 rounded-2xl">
+    <h3 class="font-title-md text-title-md font-bold text-on-surface mb-6 flex items-center gap-2">
+      <span class="material-symbols-outlined text-primary-container">manage_accounts</span>
+      Account Information
+    </h3>
+    <form method="POST" action="{{ url_for('profile.index') }}" class="flex flex-col gap-5">
+      <input type="hidden" name="section" value="account"/>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+        <div>
+          <label class="font-label-caps text-label-caps text-on-surface-variant mb-2 block tracking-widest">
+            FULL NAME
+          </label>
+          <input type="text" name="full_name"
+                 value="{{ current_user.full_name or '' }}"
+                 placeholder="Your full name"
+                 class="w-full bg-surface-container border border-outline-variant text-on-surface
+                        rounded-lg px-4 py-3 focus:outline-none focus:border-primary-container
+                        focus:ring-1 focus:ring-primary-container/50 transition-colors
+                        font-body-sm text-body-sm"/>
+        </div>
+        <div>
+          <label class="font-label-caps text-label-caps text-on-surface-variant mb-2 block tracking-widest">
+            USERNAME
+          </label>
+          <input type="text" value="{{ current_user.username }}" disabled
+                 class="w-full bg-surface-container-lowest border border-outline-variant/40
+                        text-on-surface-variant rounded-lg px-4 py-3
+                        font-body-sm text-body-sm cursor-not-allowed opacity-60"/>
+        </div>
+        <div>
+          <label class="font-label-caps text-label-caps text-on-surface-variant mb-2 block tracking-widest">
+            EMAIL
+          </label>
+          <input type="email" value="{{ current_user.email }}" disabled
+                 class="w-full bg-surface-container-lowest border border-outline-variant/40
+                        text-on-surface-variant rounded-lg px-4 py-3
+                        font-body-sm text-body-sm cursor-not-allowed opacity-60"/>
+        </div>
+        <div>
+          <label class="font-label-caps text-label-caps text-on-surface-variant mb-2 block tracking-widest">
+            FITNESS LEVEL
+          </label>
+          <select name="fitness_level"
+                  class="w-full bg-surface-container border border-outline-variant text-on-surface
+                         rounded-lg px-4 py-3 focus:outline-none focus:border-primary-container
+                         focus:ring-1 focus:ring-primary-container/50 transition-colors
+                         font-body-sm text-body-sm">
+            {% for level in fitness_levels %}
+            <option value="{{ level }}"
+                    {% if current_user.fitness_level == level %}selected{% endif %}>
+              {{ level }}
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <div class="pt-2">
+        <button type="submit"
+                class="bg-primary-container text-[#0A0A0A] font-label-caps text-label-caps
+                       font-bold px-8 py-3 rounded-lg hover:bg-primary-fixed transition-colors
+                       shadow-[0_4px_16px_rgba(57,255,20,0.3)]">
+          SAVE ACCOUNT INFO
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- ══ TAB: Body Metrics ══════════════════════════════════════════════════ -->
+  <div id="tab-body" class="tab-panel hidden glass-card p-8 rounded-2xl">
+    <h3 class="font-title-md text-title-md font-bold text-on-surface mb-6 flex items-center gap-2">
+      <span class="material-symbols-outlined text-purple-400">monitor_weight</span>
+      Body Metrics
+    </h3>
+    <form method="POST" action="{{ url_for('profile.index') }}" class="flex flex-col gap-5">
+      <input type="hidden" name="section" value="body"/>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
+        <div>
+          <label class="font-label-caps text-label-caps text-on-surface-variant mb-2 block tracking-widest">
+            AGE (YEARS)
+          </label>
+          <input type="number" name="age" min="10" max="120"
+                 value="{{ profile.age or '' }}" placeholder="25"
+                 class="w-full bg-surface-container border border-outline-variant text-on-surface
+                        rounded-lg px-4 py-3 focus:outline-none focus:border-purple-400
+                        focus:ring-1 focus:ring-purple-400/50 transition-colors font-body-sm text-body-sm"/>
+        </div>
+        <div>
+          <label class="font-label-caps text-label-caps text-on-surface-variant mb-2 block tracking-widest">
+            HEIGHT (CM)
+          </label>
+          <input type="number" name="height_cm" min="50" max="300" step="0.1"
+                 value="{{ profile.height_cm or '' }}" placeholder="175"
+                 class="w-full bg-surface-container border border-outline-variant text-on-surface
+                        rounded-lg px-4 py-3 focus:outline-none focus:border-purple-400
+                        focus:ring-1 focus:ring-purple-400/50 transition-colors font-body-sm text-body-sm"/>
+        </div>
+        <div>
+          <label class="font-label-caps text-label-caps text-on-surface-variant mb-2 block tracking-widest">
+            WEIGHT (KG)
+          </label>
+          <input type="number" name="weight_kg" min="1" max="500" step="0.1"
+                 value="{{ profile.weight_kg or '' }}" placeholder="70"
+                 class="w-full bg-surface-container border border-outline-variant text-on-surface
+                        rounded-lg px-4 py-3 focus:outline-none focus:border-purple-400
+                        focus:ring-1 focus:ring-purple-400/50 transition-colors font-body-sm text-body-sm"/>
+        </div>
+      </div>
+
+      <!-- Live BMI Preview -->
+      <div id="bmiPreview"
+           class="hidden bg-surface-container p-4 rounded-xl border border-outline-variant/40">
+        <p class="font-label-caps text-label-caps text-on-surface-variant tracking-widest mb-1">
+          ESTIMATED BMI
+        </p>
+        <p class="font-stats-numeric text-title-md text-on-surface font-bold" id="bmiValue">—</p>
+      </div>
+
+      <div>
+        <label class="font-label-caps text-label-caps text-on-surface-variant mb-2 block tracking-widest">
+          FITNESS GOAL
+        </label>
+        <select name="goal"
+                class="w-full bg-surface-container border border-outline-variant text-on-surface
+                       rounded-lg px-4 py-3 focus:outline-none focus:border-purple-400
+                       focus:ring-1 focus:ring-purple-400/50 transition-colors font-body-sm text-body-sm">
+          <option value="">Select a goal…</option>
+          {% for goal in goals %}
+          <option value="{{ goal }}"
+                  {% if profile.goal == goal %}selected{% endif %}>{{ goal }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="pt-2">
+        <button type="submit"
+                class="bg-purple-500 text-white font-label-caps text-label-caps
+                       font-bold px-8 py-3 rounded-lg hover:bg-purple-400 transition-colors
+                       shadow-[0_4px_16px_rgba(168,85,247,0.3)]">
+          SAVE BODY METRICS
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- ══ TAB: Hydration Goal ════════════════════════════════════════════════ -->
+  <div id="tab-water" class="tab-panel hidden glass-card p-8 rounded-2xl">
+    <h3 class="font-title-md text-title-md font-bold text-on-surface mb-6 flex items-center gap-2">
+      <span class="material-symbols-outlined text-blue-400">water_drop</span>
+      Hydration Settings
+    </h3>
+    <form method="POST" action="{{ url_for('profile.index') }}" class="flex flex-col gap-5">
+      <input type="hidden" name="section" value="water"/>
+
+      <div class="max-w-sm">
+        <label class="font-label-caps text-label-caps text-on-surface-variant mb-2 block tracking-widest">
+          DAILY WATER GOAL (ML)
+        </label>
+        <input type="number" name="daily_water_goal_ml" min="500" max="10000" step="100"
+               value="{{ profile.daily_water_goal_ml or 2500 }}"
+               class="w-full bg-surface-container border border-outline-variant text-on-surface
+                      rounded-lg px-4 py-3 focus:outline-none focus:border-blue-400
+                      focus:ring-1 focus:ring-blue-400/50 transition-colors font-body-sm text-body-sm"/>
+        <p class="font-body-sm text-body-sm text-on-surface-variant mt-2">
+          Recommended: 2,000–3,500 ml/day. Adjust based on activity level and body weight.
+        </p>
+      </div>
+
+      <!-- Preset Buttons -->
+      <div>
+        <p class="font-label-caps text-label-caps text-on-surface-variant mb-3 tracking-widest">
+          QUICK PRESETS
+        </p>
+        <div class="flex flex-wrap gap-3">
+          {% for val, label in [(1500,"Light"),(2000,"Standard"),(2500,"Active"),(3000,"Athletic"),(3500,"Elite")] %}
+          <button type="button"
+                  onclick="document.querySelector('[name=daily_water_goal_ml]').value={{ val }}"
+                  class="px-4 py-2 rounded-full bg-surface-container border border-outline-variant
+                         text-on-surface-variant font-label-caps text-label-caps
+                         hover:border-blue-400/50 hover:text-blue-400 transition-colors">
+            {{ label }} ({{ val }}ml)
+          </button>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="pt-2">
+        <button type="submit"
+                class="bg-blue-500 text-white font-label-caps text-label-caps
+                       font-bold px-8 py-3 rounded-lg hover:bg-blue-400 transition-colors
+                       shadow-[0_4px_16px_rgba(96,165,250,0.3)]">
+          SAVE HYDRATION GOAL
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- ══ TAB: Security / Password ══════════════════════════════════════════ -->
+  <div id="tab-password" class="tab-panel hidden glass-card p-8 rounded-2xl">
+    <h3 class="font-title-md text-title-md font-bold text-on-surface mb-6 flex items-center gap-2">
+      <span class="material-symbols-outlined text-error">lock</span>
+      Change Password
+    </h3>
+    <form method="POST" action="{{ url_for('profile.index') }}" class="flex flex-col gap-5 max-w-sm">
+      <input type="hidden" name="section" value="password"/>
+
+      <div>
+        <label class="font-label-caps text-label-caps text-on-surface-variant mb-2 block tracking-widest">
+          CURRENT PASSWORD
+        </label>
+        <input type="password" name="current_password" required autocomplete="current-password"
+               placeholder="••••••••"
+               class="w-full bg-surface-container border border-outline-variant text-on-surface
+                      rounded-lg px-4 py-3 focus:outline-none focus:border-error
+                      focus:ring-1 focus:ring-error/50 transition-colors font-body-sm text-body-sm"/>
+      </div>
+      <div>
+        <label class="font-label-caps text-label-caps text-on-surface-variant mb-2 block tracking-widest">
+          NEW PASSWORD
+        </label>
+        <input type="password" name="new_password" required autocomplete="new-password"
+               placeholder="min 8 characters"
+               class="w-full bg-surface-container border border-outline-variant text-on-surface
+                      rounded-lg px-4 py-3 focus:outline-none focus:border-error
+                      focus:ring-1 focus:ring-error/50 transition-colors font-body-sm text-body-sm"/>
+      </div>
+      <div>
+        <label class="font-label-caps text-label-caps text-on-surface-variant mb-2 block tracking-widest">
+          CONFIRM NEW PASSWORD
+        </label>
+        <input type="password" name="confirm_password" required autocomplete="new-password"
+               placeholder="••••••••"
+               class="w-full bg-surface-container border border-outline-variant text-on-surface
+                      rounded-lg px-4 py-3 focus:outline-none focus:border-error
+                      focus:ring-1 focus:ring-error/50 transition-colors font-body-sm text-body-sm"/>
+      </div>
+
+      <div class="pt-2">
+        <button type="submit"
+                class="bg-error text-[#0A0A0A] font-label-caps text-label-caps
+                       font-bold px-8 py-3 rounded-lg hover:opacity-90 transition-opacity
+                       shadow-[0_4px_16px_rgba(255,180,171,0.2)]">
+          CHANGE PASSWORD
+        </button>
+      </div>
+    </form>
+
+    <!-- Danger Zone -->
+    <div class="mt-10 pt-8 border-t border-white/5">
+      <h4 class="font-title-md text-title-md font-bold text-error mb-2">Danger Zone</h4>
+      <p class="font-body-sm text-body-sm text-on-surface-variant mb-4">
+        Permanently delete your account and all associated data. This action cannot be undone.
+      </p>
+      <button type="button"
+              onclick="alert('Account deletion not yet implemented. Contact support.')"
+              class="border border-error/40 text-error font-label-caps text-label-caps
+                     font-bold px-6 py-2 rounded-lg hover:bg-error/10 transition-colors">
+        DELETE ACCOUNT
+      </button>
+    </div>
+  </div>
+
+</div><!-- end max-w container -->
+{% endblock %}
+
+{% block scripts %}
+<script>
+// ── Tab switching ─────────────────────────────────────────────────────────────
+const tabs = ['account','body','water','password'];
+
+function switchTab(activeId) {
+  tabs.forEach(id => {
+    const panel = document.getElementById('tab-' + id);
+    const btn   = document.getElementById('tab-btn-' + id);
+    if (id === activeId) {
+      panel.classList.remove('hidden');
+      btn.classList.add('bg-surface-container-high','text-on-surface');
+      btn.classList.remove('text-on-surface-variant');
+    } else {
+      panel.classList.add('hidden');
+      btn.classList.remove('bg-surface-container-high','text-on-surface');
+      btn.classList.add('text-on-surface-variant');
+    }
+  });
+  // Persist tab in URL hash without page jump
+  history.replaceState(null, '', '#' + activeId);
+}
+
+// Restore tab from URL hash on load
+const hash = window.location.hash.replace('#','');
+if (tabs.includes(hash)) {
+  switchTab(hash);
+} else {
+  switchTab('account');
+}
+
+// ── Live BMI preview in Body Metrics tab ─────────────────────────────────────
+const heightInput = document.querySelector('[name=height_cm]');
+const weightInput = document.querySelector('[name=weight_kg]');
+
+function updateBMI() {
+  const h = parseFloat(heightInput?.value);
+  const w = parseFloat(weightInput?.value);
+  const preview = document.getElementById('bmiPreview');
+  const display = document.getElementById('bmiValue');
+  if (h > 0 && w > 0) {
+    const bmi = (w / Math.pow(h / 100, 2)).toFixed(1);
+    let cat = bmi < 18.5 ? 'Underweight' : bmi < 25 ? 'Normal Weight' : bmi < 30 ? 'Overweight' : 'Obese';
+    display.textContent = bmi + ' — ' + cat;
+    preview.classList.remove('hidden');
+  } else {
+    preview.classList.add('hidden');
+  }
+}
+
+heightInput?.addEventListener('input', updateBMI);
+weightInput?.addEventListener('input', updateBMI);
+updateBMI();
+</script>
+{% endblock %}

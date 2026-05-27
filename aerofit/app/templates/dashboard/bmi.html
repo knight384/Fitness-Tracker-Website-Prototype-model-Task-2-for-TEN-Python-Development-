@@ -1,0 +1,162 @@
+{% extends "dashboard/layout.html" %}
+{% block title %}BMI Calculator — AERO-FIT{% endblock %}
+{% block page_title %}BMI Calculator{% endblock %}
+
+{% block content %}
+<div class="flex flex-col gap-stack-gap-md max-w-[1400px]">
+
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-gutter">
+
+    <!-- Calculator Card -->
+    <div class="glass-card p-8 rounded-2xl">
+      <div class="flex items-center gap-3 mb-6">
+        <div class="w-12 h-12 bg-surface-container rounded-xl flex items-center justify-center">
+          <span class="material-symbols-outlined text-purple-400 text-2xl">calculate</span>
+        </div>
+        <div>
+          <h2 class="font-title-md text-title-md font-bold text-on-surface">Body Mass Index</h2>
+          <p class="font-body-sm text-body-sm text-on-surface-variant">Enter your measurements</p>
+        </div>
+      </div>
+
+      <form method="POST" action="{{ url_for('bmi.index') }}" class="flex flex-col gap-5">
+        <div>
+          <label class="font-label-caps text-label-caps text-on-surface-variant mb-2 block tracking-widest">
+            WEIGHT (KG) <span class="text-error">*</span>
+          </label>
+          <input type="number" name="weight_kg" required min="1" max="500" step="0.1"
+                 placeholder="70.0"
+                 class="w-full bg-surface-container border border-outline-variant text-on-surface
+                        rounded-lg px-4 py-3 focus:outline-none focus:border-purple-400
+                        focus:ring-1 focus:ring-purple-400/50 transition-colors font-body-sm text-body-sm"/>
+        </div>
+        <div>
+          <label class="font-label-caps text-label-caps text-on-surface-variant mb-2 block tracking-widest">
+            HEIGHT (CM) <span class="text-error">*</span>
+          </label>
+          <input type="number" name="height_cm" required min="50" max="300" step="0.1"
+                 placeholder="175"
+                 class="w-full bg-surface-container border border-outline-variant text-on-surface
+                        rounded-lg px-4 py-3 focus:outline-none focus:border-purple-400
+                        focus:ring-1 focus:ring-purple-400/50 transition-colors font-body-sm text-body-sm"/>
+        </div>
+        <button type="submit"
+                class="w-full bg-purple-500 text-white font-label-caps text-label-caps font-bold
+                       py-3 rounded-lg hover:bg-purple-400 transition-colors
+                       shadow-[0_4px_16px_rgba(168,85,247,0.3)] mt-2">
+          CALCULATE BMI
+        </button>
+      </form>
+    </div>
+
+    <!-- Result Card -->
+    <div class="glass-card p-8 rounded-2xl flex flex-col justify-center">
+      {% if result %}
+        <div class="text-center flex flex-col items-center gap-4">
+          <p class="font-label-caps text-label-caps text-on-surface-variant tracking-widest">YOUR BMI</p>
+          <p class="font-black text-[72px] leading-none
+                    {% if result.bmi < 18.5 %}text-blue-400
+                    {% elif result.bmi < 25 %}text-primary-container neon-text-glow
+                    {% elif result.bmi < 30 %}text-yellow-400
+                    {% else %}text-error{% endif %}">
+            {{ result.bmi }}
+          </p>
+          <span class="px-6 py-2 rounded-full font-title-md text-title-md font-bold
+                       {% if result.bmi < 18.5 %}bg-blue-400/20 text-blue-400
+                       {% elif result.bmi < 25 %}bg-primary-container/20 text-primary-container
+                       {% elif result.bmi < 30 %}bg-yellow-400/20 text-yellow-400
+                       {% else %}bg-error/20 text-error{% endif %}">
+            {{ result.category }}
+          </span>
+          <div class="grid grid-cols-2 gap-4 w-full mt-4 pt-4 border-t border-white/5">
+            <div class="text-center">
+              <p class="font-label-caps text-label-caps text-on-surface-variant">WEIGHT</p>
+              <p class="font-stats-numeric text-title-md text-on-surface font-bold">
+                {{ result.weight_kg }} kg
+              </p>
+            </div>
+            <div class="text-center">
+              <p class="font-label-caps text-label-caps text-on-surface-variant">HEIGHT</p>
+              <p class="font-stats-numeric text-title-md text-on-surface font-bold">
+                {{ result.height_cm }} cm
+              </p>
+            </div>
+          </div>
+        </div>
+      {% else %}
+        <!-- BMI Scale reference -->
+        <div class="flex flex-col gap-4">
+          <h3 class="font-title-md text-title-md font-bold text-on-surface">BMI Categories</h3>
+          {% for label, color, bar_color, range_text in [
+            ("Underweight",   "blue-400",            "bg-blue-400",    "< 18.5"),
+            ("Normal Weight", "primary-container",   "bg-primary-container", "18.5 – 24.9"),
+            ("Overweight",    "yellow-400",           "bg-yellow-400",  "25 – 29.9"),
+            ("Obese",         "error",                "bg-error",       "≥ 30"),
+          ] %}
+          <div class="flex items-center gap-3">
+            <div class="w-3 h-8 {{ bar_color }} rounded-full"></div>
+            <div class="flex-1">
+              <span class="font-body-sm text-body-sm text-{{ color }} font-bold">{{ label }}</span>
+            </div>
+            <span class="font-label-caps text-label-caps text-on-surface-variant">{{ range_text }}</span>
+          </div>
+          {% endfor %}
+          <p class="font-body-sm text-body-sm text-on-surface-variant mt-2 border-t border-white/5 pt-4">
+            BMI is a screening tool, not a diagnostic measure. Consult a healthcare
+            professional for a complete health assessment.
+          </p>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- History Table -->
+  {% if history %}
+  <div class="glass-card p-6 rounded-2xl">
+    <h3 class="font-title-md text-title-md font-bold text-on-surface mb-6">BMI History</h3>
+    <div class="overflow-x-auto">
+      <table class="w-full">
+        <thead>
+          <tr class="border-b border-white/5">
+            {% for col in ["DATE", "WEIGHT (KG)", "HEIGHT (CM)", "BMI", "CATEGORY", ""] %}
+            <th class="text-left font-label-caps text-label-caps text-on-surface-variant
+                       tracking-widest pb-4 {% if loop.last %}text-right{% endif %}">{{ col }}</th>
+            {% endfor %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for record in history %}
+          <tr class="border-b border-white/5 hover:bg-surface-container-high/50 transition-colors">
+            <td class="py-3 font-body-sm text-body-sm text-on-surface-variant">
+              {{ record.recorded_at.strftime('%b %d, %Y') }}
+            </td>
+            <td class="py-3 font-body-sm text-body-sm text-on-surface">{{ record.weight_kg }}</td>
+            <td class="py-3 font-body-sm text-body-sm text-on-surface">{{ record.height_cm }}</td>
+            <td class="py-3 font-stats-numeric text-title-md font-bold
+                       {% if record.bmi < 18.5 %}text-blue-400
+                       {% elif record.bmi < 25 %}text-primary-container
+                       {% elif record.bmi < 30 %}text-yellow-400
+                       {% else %}text-error{% endif %}">
+              {{ record.bmi }}
+            </td>
+            <td class="py-3 font-body-sm text-body-sm text-on-surface-variant">{{ record.category }}</td>
+            <td class="py-3 text-right">
+              <form method="POST"
+                    action="{{ url_for('bmi.delete', record_id=record.id) }}"
+                    onsubmit="return confirm('Delete this record?')">
+                <button type="submit"
+                        class="p-1 rounded text-on-surface-variant/40 hover:text-error transition-colors">
+                  <span class="material-symbols-outlined text-sm">delete</span>
+                </button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}

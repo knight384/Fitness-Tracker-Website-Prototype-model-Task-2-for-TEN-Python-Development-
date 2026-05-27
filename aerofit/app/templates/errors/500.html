@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}500 — Server Error · AERO-FIT{% endblock %}
+{% block body_class %}bg-[#0A0A0A] text-on-surface min-h-screen flex items-center justify-center{% endblock %}
+
+{% block body %}
+<div class="absolute inset-0 bg-grid-pattern opacity-20 z-[-1]"></div>
+<div class="text-center px-6 max-w-md">
+  <p class="font-black text-[120px] leading-none text-yellow-400 opacity-30 select-none">500</p>
+  <h1 class="font-headline-lg-mobile text-headline-lg-mobile font-bold text-on-surface -mt-4 mb-3">
+    Internal Server Error
+  </h1>
+  <p class="font-body-sm text-body-sm text-on-surface-variant mb-8">
+    Something went wrong on our end. Please try again later.
+  </p>
+  <a href="{{ url_for('main.index') }}"
+     class="inline-flex items-center gap-2 bg-primary-container text-[#0A0A0A]
+            font-label-caps text-label-caps font-bold px-6 py-3 rounded-lg
+            hover:bg-primary-fixed transition-colors">
+    <span class="material-symbols-outlined text-sm">home</span>
+    RETURN HOME
+  </a>
+</div>
+{% endblock %}

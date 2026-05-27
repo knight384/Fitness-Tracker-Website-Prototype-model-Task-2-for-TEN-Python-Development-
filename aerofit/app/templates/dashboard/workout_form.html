@@ -1,0 +1,101 @@
+{% extends "dashboard/layout.html" %}
+{% block title %}{% if workout %}Edit Workout{% else %}New Workout{% endif %} — AERO-FIT{% endblock %}
+{% block page_title %}{% if workout %}Edit Workout{% else %}Log New Workout{% endif %}{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl">
+  <div class="glass-card p-8 rounded-2xl">
+    <form method="POST"
+          action="{% if workout %}{{ url_for('workouts.edit', workout_id=workout.id) }}
+                  {% else %}{{ url_for('workouts.new') }}{% endif %}"
+          class="flex flex-col gap-6">
+
+      <!-- Title -->
+      <div>
+        <label class="font-label-caps text-label-caps text-on-surface-variant mb-2 block tracking-widest">
+          WORKOUT TITLE <span class="text-error">*</span>
+        </label>
+        <input type="text" name="title" required
+               value="{{ workout.title if workout else '' }}"
+               placeholder="e.g. Morning Upper Body"
+               class="w-full bg-surface-container border border-outline-variant text-on-surface
+                      rounded-lg px-4 py-3 focus:outline-none focus:border-primary-container
+                      focus:ring-1 focus:ring-primary-container/50 transition-colors font-body-sm text-body-sm"/>
+      </div>
+
+      <!-- Category -->
+      <div>
+        <label class="font-label-caps text-label-caps text-on-surface-variant mb-2 block tracking-widest">
+          CATEGORY
+        </label>
+        <select name="category"
+                class="w-full bg-surface-container border border-outline-variant text-on-surface
+                       rounded-lg px-4 py-3 focus:outline-none focus:border-primary-container
+                       focus:ring-1 focus:ring-primary-container/50 transition-colors font-body-sm text-body-sm">
+          {% for cat in categories %}
+          <option value="{{ cat }}"
+                  {% if workout and workout.category == cat %}selected{% endif %}>
+            {{ cat }}
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <!-- Duration & Calories -->
+      <div class="grid grid-cols-2 gap-4">
+        <div>
+          <label class="font-label-caps text-label-caps text-on-surface-variant mb-2 block tracking-widest">
+            DURATION (MIN)
+          </label>
+          <input type="number" name="duration_min" min="0"
+                 value="{{ workout.duration_min if workout else '' }}"
+                 placeholder="45"
+                 class="w-full bg-surface-container border border-outline-variant text-on-surface
+                        rounded-lg px-4 py-3 focus:outline-none focus:border-primary-container
+                        focus:ring-1 focus:ring-primary-container/50 transition-colors font-body-sm text-body-sm"/>
+        </div>
+        <div>
+          <label class="font-label-caps text-label-caps text-on-surface-variant mb-2 block tracking-widest">
+            CALORIES (KCAL)
+          </label>
+          <input type="number" name="calories" min="0"
+                 value="{{ workout.calories if workout else '' }}"
+                 placeholder="350"
+                 class="w-full bg-surface-container border border-outline-variant text-on-surface
+                        rounded-lg px-4 py-3 focus:outline-none focus:border-primary-container
+                        focus:ring-1 focus:ring-primary-container/50 transition-colors font-body-sm text-body-sm"/>
+        </div>
+      </div>
+
+      <!-- Notes -->
+      <div>
+        <label class="font-label-caps text-label-caps text-on-surface-variant mb-2 block tracking-widest">
+          NOTES
+        </label>
+        <textarea name="notes" rows="4"
+                  placeholder="Felt strong today. Increased bench press by 5kg..."
+                  class="w-full bg-surface-container border border-outline-variant text-on-surface
+                         rounded-lg px-4 py-3 focus:outline-none focus:border-primary-container
+                         focus:ring-1 focus:ring-primary-container/50 transition-colors font-body-sm text-body-sm
+                         resize-none">{{ workout.notes if workout else '' }}</textarea>
+      </div>
+
+      <!-- Actions -->
+      <div class="flex gap-4 pt-2">
+        <button type="submit"
+                class="flex-1 bg-primary-container text-[#0A0A0A] font-label-caps text-label-caps
+                       font-bold py-3 rounded-lg hover:bg-primary-fixed transition-colors
+                       shadow-[0_4px_16px_rgba(57,255,20,0.3)]">
+          {% if workout %}UPDATE WORKOUT{% else %}LOG WORKOUT{% endif %}
+        </button>
+        <a href="{{ url_for('workouts.index') }}"
+           class="flex-1 bg-surface-container text-on-surface-variant font-label-caps text-label-caps
+                  font-bold py-3 rounded-lg hover:bg-surface-container-highest transition-colors
+                  text-center border border-outline-variant">
+          CANCEL
+        </a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

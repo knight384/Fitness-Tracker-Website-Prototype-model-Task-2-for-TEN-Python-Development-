@@ -1,0 +1,239 @@
+{% extends "dashboard/layout.html" %}
+{% block title %}Progress Analytics — AERO-FIT{% endblock %}
+{% block page_title %}Progress Analytics{% endblock %}
+
+{% block content %}
+<div class="flex flex-col gap-stack-gap-md max-w-[1400px]">
+
+  <!-- Summary Stats -->
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-gutter">
+    {% for label, value, unit, color in [
+      ("TOTAL WORKOUTS",  total_workouts,      "sessions", "primary-container"),
+      ("TOTAL TIME",      total_minutes,       "minutes",  "secondary-container"),
+      ("TOTAL CALORIES",  total_calories_all,  "kcal",     "purple-400"),
+    ] %}
+    <div class="glass-card p-6 rounded-2xl">
+      <p class="font-label-caps text-label-caps text-on-surface-variant tracking-widest mb-3">
+        {{ label }}
+      </p>
+      <p class="font-black text-[42px] leading-none text-{{ color }}
+                {% if color == 'primary-container' %}neon-text-glow{% endif %}">
+        {{ value | int }}
+      </p>
+      <p class="font-body-sm text-body-sm text-on-surface-variant mt-1">{{ unit }}</p>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- Workout Frequency Chart -->
+  <div class="glass-card p-6 rounded-2xl">
+    <div class="flex items-center justify-between mb-6">
+      <h3 class="font-title-md text-title-md font-bold text-on-surface">Workout Frequency</h3>
+      <span class="font-label-caps text-label-caps text-on-surface-variant">LAST 30 DAYS</span>
+    </div>
+    <canvas id="freqChart" height="60"></canvas>
+  </div>
+
+  <!-- Calorie + Water Charts Row -->
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-gutter">
+    <div class="glass-card p-6 rounded-2xl">
+      <div class="flex items-center justify-between mb-6">
+        <h3 class="font-title-md text-title-md font-bold text-on-surface">Calories Burned</h3>
+        <span class="font-label-caps text-label-caps text-on-surface-variant">KCAL / DAY</span>
+      </div>
+      <canvas id="calChart" height="100"></canvas>
+    </div>
+    <div class="glass-card p-6 rounded-2xl">
+      <div class="flex items-center justify-between mb-6">
+        <h3 class="font-title-md text-title-md font-bold text-on-surface">Hydration Trend</h3>
+        <span class="font-label-caps text-label-caps text-on-surface-variant">ML / DAY</span>
+      </div>
+      <canvas id="waterTrendChart" height="100"></canvas>
+    </div>
+  </div>
+
+  <!-- BMI + Category Row -->
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-gutter">
+    <!-- BMI Trend -->
+    <div class="glass-card p-6 rounded-2xl lg:col-span-2">
+      <div class="flex items-center justify-between mb-6">
+        <h3 class="font-title-md text-title-md font-bold text-on-surface">BMI Trend</h3>
+        <a href="{{ url_for('bmi.index') }}"
+           class="font-label-caps text-label-caps text-primary-container hover:text-primary-fixed
+                  transition-colors tracking-widest">LOG BMI →</a>
+      </div>
+      {% if bmi_labels %}
+        <canvas id="bmiChart" height="100"></canvas>
+      {% else %}
+        <div class="text-center py-10">
+          <p class="font-body-sm text-body-sm text-on-surface-variant">
+            No BMI data yet.
+            <a href="{{ url_for('bmi.index') }}" class="text-primary-container hover:underline">
+              Calculate your BMI →
+            </a>
+          </p>
+        </div>
+      {% endif %}
+    </div>
+
+    <!-- Workout Category Breakdown -->
+    <div class="glass-card p-6 rounded-2xl">
+      <h3 class="font-title-md text-title-md font-bold text-on-surface mb-6">
+        Workout Categories
+      </h3>
+      {% if cat_labels %}
+        <canvas id="catChart"></canvas>
+      {% else %}
+        <div class="text-center py-10">
+          <p class="font-body-sm text-body-sm text-on-surface-variant">No workouts logged yet.</p>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const labels30  = {{ labels_30  | tojson }};
+const data30    = {{ data_30    | tojson }};
+const calData   = {{ cal_data   | tojson }};
+const waterData = {{ water_data | tojson }};
+const bmiLabels = {{ bmi_labels | tojson }};
+const bmiData   = {{ bmi_data   | tojson }};
+const catLabels = {{ cat_labels | tojson }};
+const catData   = {{ cat_data   | tojson }};
+
+const gridColor  = 'rgba(255,255,255,0.05)';
+const tickColor  = '#baccb0';
+
+// ── Frequency ────────────────────────────────────────────────────────────────
+new Chart(document.getElementById('freqChart'), {
+  type: 'bar',
+  data: {
+    labels: labels30,
+    datasets: [{
+      data: data30,
+      backgroundColor: 'rgba(57,255,20,0.2)',
+      borderColor: '#39ff14',
+      borderWidth: 1,
+      borderRadius: 4,
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { display: false } },
+    scales: {
+      y: { beginAtZero: true, stepSize: 1, ticks: { color: tickColor }, grid: { color: gridColor } },
+      x: { ticks: { color: tickColor, maxTicksLimit: 10 }, grid: { display: false } },
+    }
+  }
+});
+
+// ── Calories ─────────────────────────────────────────────────────────────────
+new Chart(document.getElementById('calChart'), {
+  type: 'line',
+  data: {
+    labels: labels30,
+    datasets: [{
+      data: calData,
+      borderColor: '#00d2fd',
+      backgroundColor: 'rgba(0,210,253,0.1)',
+      borderWidth: 2,
+      fill: true,
+      tension: 0.4,
+      pointRadius: 2,
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { display: false } },
+    scales: {
+      y: { beginAtZero: true, ticks: { color: tickColor }, grid: { color: gridColor } },
+      x: { ticks: { color: tickColor, maxTicksLimit: 8 }, grid: { display: false } },
+    }
+  }
+});
+
+// ── Water Trend ───────────────────────────────────────────────────────────────
+new Chart(document.getElementById('waterTrendChart'), {
+  type: 'line',
+  data: {
+    labels: labels30,
+    datasets: [{
+      data: waterData,
+      borderColor: '#60a5fa',
+      backgroundColor: 'rgba(96,165,250,0.1)',
+      borderWidth: 2,
+      fill: true,
+      tension: 0.4,
+      pointRadius: 2,
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { display: false } },
+    scales: {
+      y: { beginAtZero: true, ticks: { color: tickColor }, grid: { color: gridColor } },
+      x: { ticks: { color: tickColor, maxTicksLimit: 8 }, grid: { display: false } },
+    }
+  }
+});
+
+// ── BMI ───────────────────────────────────────────────────────────────────────
+if (bmiLabels.length > 0) {
+  new Chart(document.getElementById('bmiChart'), {
+    type: 'line',
+    data: {
+      labels: bmiLabels,
+      datasets: [{
+        data: bmiData,
+        borderColor: '#c084fc',
+        backgroundColor: 'rgba(192,132,252,0.1)',
+        borderWidth: 2,
+        fill: true,
+        tension: 0.3,
+        pointRadius: 4,
+        pointBackgroundColor: '#c084fc',
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { ticks: { color: tickColor }, grid: { color: gridColor } },
+        x: { ticks: { color: tickColor }, grid: { display: false } },
+      }
+    }
+  });
+}
+
+// ── Category Doughnut ─────────────────────────────────────────────────────────
+if (catLabels.length > 0) {
+  const palette = ['#39ff14','#00d2fd','#c084fc','#60a5fa','#fbbf24','#f87171','#34d399','#fb923c'];
+  new Chart(document.getElementById('catChart'), {
+    type: 'doughnut',
+    data: {
+      labels: catLabels,
+      datasets: [{
+        data: catData,
+        backgroundColor: catLabels.map((_, i) => palette[i % palette.length]),
+        borderWidth: 0,
+        borderRadius: 4,
+      }]
+    },
+    options: {
+      responsive: true,
+      cutout: '65%',
+      plugins: {
+        legend: {
+          position: 'bottom',
+          labels: { color: '#baccb0', font: { size: 11 }, padding: 12 },
+        }
+      }
+    }
+  });
+}
+</script>
+{% endblock %}

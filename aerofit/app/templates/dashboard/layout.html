@@ -1,0 +1,199 @@
+{% extends "base.html" %}
+
+{% block body_class %}flex h-screen overflow-hidden font-body-lg text-body-lg antialiased{% endblock %}
+
+{% block body %}
+
+<!-- ══ Sidebar (desktop) ══════════════════════════════════════════════════════ -->
+<nav id="sidebar"
+     class="hidden md:flex flex-col py-8 gap-stack-gap-md bg-surface-container-low/90
+            backdrop-blur-2xl h-screen w-72 border-r border-white/5
+            shadow-2xl shadow-black shrink-0 z-40">
+
+  <!-- Brand / User -->
+  <div class="px-8 mb-4">
+    <h1 class="font-headline-lg text-headline-lg font-black text-primary-container tracking-tighter mb-6">
+      AERO-FIT
+    </h1>
+    <div class="flex items-center gap-4">
+      <div class="w-12 h-12 rounded-full bg-surface-container-high border-2
+                  border-primary-container ambient-glow flex items-center justify-center overflow-hidden">
+        {% if current_user.avatar_url %}
+          <img src="{{ current_user.avatar_url }}" alt="Avatar" class="w-full h-full object-cover"/>
+        {% else %}
+          <span class="material-symbols-outlined text-primary-container">person</span>
+        {% endif %}
+      </div>
+      <div>
+        <div class="font-title-md text-title-md text-on-surface">
+          {{ current_user.full_name or current_user.username }}
+        </div>
+        <div class="font-body-sm text-body-sm text-primary-fixed-dim">
+          {{ current_user.fitness_level }}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Nav Links -->
+  <ul class="flex flex-col w-full">
+    {% set nav_items = [
+      ("dashboard.index",   "dashboard",       "Dashboard"),
+      ("workouts.index",    "fitness_center",  "Workouts"),
+      ("water.index",       "water_drop",      "Water Intake"),
+      ("bmi.index",         "calculate",       "BMI Calculator"),
+      ("analytics.index",   "analytics",       "Progress Analytics"),
+      ("profile.index",     "manage_accounts", "Profile Settings"),
+    ] %}
+    {% for endpoint, icon, label in nav_items %}
+    <li>
+      <a href="{{ url_for(endpoint) }}"
+         class="flex items-center gap-4 px-8 py-4 text-on-surface-variant font-medium
+                hover:bg-surface-container-highest hover:text-primary-fixed-dim
+                transition-all duration-300
+                {% if request.endpoint and request.endpoint.startswith(endpoint.split('.')[0]) %}nav-active{% endif %}">
+        <span class="material-symbols-outlined"
+              style="font-variation-settings: 'FILL' {% if request.endpoint and request.endpoint.startswith(endpoint.split('.')[0]) %}1{% else %}0{% endif %};">
+          {{ icon }}
+        </span>
+        <span>{{ label }}</span>
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
+
+  <!-- Logout -->
+  <div class="mt-auto px-8 w-full">
+    <a href="{{ url_for('auth.logout') }}"
+       class="flex items-center gap-4 py-4 text-on-surface-variant font-medium
+              hover:bg-surface-container-highest hover:text-error transition-all duration-300
+              w-full rounded-lg">
+      <span class="material-symbols-outlined">logout</span>
+      <span>Logout</span>
+    </a>
+  </div>
+</nav>
+
+<!-- ══ Mobile sidebar overlay ════════════════════════════════════════════════ -->
+<div id="mobile-overlay"
+     class="fixed inset-0 bg-black/60 z-30 hidden md:hidden"
+     onclick="toggleSidebar()"></div>
+<nav id="mobile-sidebar"
+     class="fixed top-0 left-0 h-full w-72 bg-surface-container-low/95 backdrop-blur-2xl
+            border-r border-white/5 shadow-2xl z-40 transform -translate-x-full
+            transition-transform duration-300 md:hidden flex flex-col py-8 gap-stack-gap-md">
+  <div class="px-8 mb-4">
+    <h1 class="font-headline-lg text-headline-lg font-black text-primary-container tracking-tighter mb-2">
+      AERO-FIT
+    </h1>
+  </div>
+  <ul class="flex flex-col w-full">
+    {% for endpoint, icon, label in nav_items %}
+    <li>
+      <a href="{{ url_for(endpoint) }}"
+         class="flex items-center gap-4 px-8 py-4 text-on-surface-variant font-medium
+                hover:bg-surface-container-highest hover:text-primary-fixed-dim transition-all duration-300
+                {% if request.endpoint and request.endpoint.startswith(endpoint.split('.')[0]) %}nav-active{% endif %}">
+        <span class="material-symbols-outlined">{{ icon }}</span>
+        <span>{{ label }}</span>
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
+  <div class="mt-auto px-8 w-full">
+    <a href="{{ url_for('auth.logout') }}"
+       class="flex items-center gap-4 py-4 text-on-surface-variant hover:text-error transition-colors w-full rounded-lg">
+      <span class="material-symbols-outlined">logout</span>
+      <span>Logout</span>
+    </a>
+  </div>
+</nav>
+
+<!-- ══ Main Content Area ══════════════════════════════════════════════════════ -->
+<div class="flex-1 flex flex-col min-w-0 overflow-hidden relative">
+
+  <!-- Top Header Bar -->
+  <header class="flex justify-between items-center w-full px-container-margin-desktop h-20
+                 bg-surface/80 backdrop-blur-xl border-b border-white/5
+                 shadow-[0_4px_24px_rgba(57,255,20,0.05)] shrink-0 z-20">
+    <!-- Mobile brand + hamburger -->
+    <div class="flex items-center gap-4">
+      <button class="md:hidden text-primary-container p-2" onclick="toggleSidebar()">
+        <span class="material-symbols-outlined text-2xl">menu</span>
+      </button>
+      <span class="md:hidden font-display-lg text-display-lg font-bold tracking-tighter
+                   text-primary-container drop-shadow-[0_0_8px_rgba(57,255,20,0.4)]">
+        AERO-FIT
+      </span>
+      <span class="hidden md:block font-headline-lg text-headline-lg font-bold text-on-surface">
+        {% block page_title %}Dashboard{% endblock %}
+      </span>
+    </div>
+
+    <div class="flex items-center gap-6">
+      <!-- Search (desktop) -->
+      <div class="relative hidden sm:block">
+        <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2
+                     text-on-surface-variant pointer-events-none">search</span>
+        <input type="text" placeholder="Search..."
+               class="bg-[#050505] border border-white/5 text-on-surface rounded-full
+                      py-2 pl-10 pr-4 focus:outline-none focus:border-secondary
+                      focus:ring-1 focus:ring-secondary transition-colors w-64
+                      font-body-sm text-body-sm"/>
+      </div>
+      <!-- Notifications -->
+      <button class="text-on-surface-variant hover:text-primary-fixed-dim transition-colors relative">
+        <span class="material-symbols-outlined">notifications</span>
+        <span class="absolute top-0 right-0 w-2 h-2 bg-primary-container rounded-full ambient-glow"></span>
+      </button>
+      <!-- Avatar -->
+      <div class="w-8 h-8 rounded-full bg-surface-container-high border border-primary-container
+                  flex items-center justify-center overflow-hidden">
+        {% if current_user.avatar_url %}
+          <img src="{{ current_user.avatar_url }}" alt="Avatar" class="w-full h-full object-cover"/>
+        {% else %}
+          <span class="material-symbols-outlined text-sm text-primary-container">person</span>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+
+  <!-- Flash Messages -->
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="px-container-margin-desktop pt-4 space-y-2 shrink-0">
+        {% for category, message in messages %}
+          <div class="flash-{{ category }} px-4 py-3 rounded-lg flex items-center justify-between">
+            <span class="font-body-sm text-body-sm">{{ message }}</span>
+            <button onclick="this.parentElement.remove()" class="ml-4 opacity-60 hover:opacity-100">
+              <span class="material-symbols-outlined text-sm">close</span>
+            </button>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  <!-- Page Content -->
+  <main class="flex-1 overflow-y-auto p-container-margin-desktop">
+    {% block content %}{% endblock %}
+  </main>
+</div>
+
+<script>
+  function toggleSidebar() {
+    const sidebar = document.getElementById('mobile-sidebar');
+    const overlay = document.getElementById('mobile-overlay');
+    const isOpen  = !sidebar.classList.contains('-translate-x-full');
+    if (isOpen) {
+      sidebar.classList.add('-translate-x-full');
+      overlay.classList.add('hidden');
+    } else {
+      sidebar.classList.remove('-translate-x-full');
+      overlay.classList.remove('hidden');
+    }
+  }
+</script>
+
+{% block scripts %}{% endblock %}
+{% endblock %}

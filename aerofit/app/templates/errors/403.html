@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}403 — Forbidden · AERO-FIT{% endblock %}
+{% block body_class %}bg-[#0A0A0A] text-on-surface min-h-screen flex items-center justify-center{% endblock %}
+
+{% block body %}
+<div class="absolute inset-0 bg-grid-pattern opacity-20 z-[-1]"></div>
+<div class="text-center px-6 max-w-md">
+  <p class="font-black text-[120px] leading-none text-error opacity-30 select-none">403</p>
+  <h1 class="font-headline-lg-mobile text-headline-lg-mobile font-bold text-on-surface -mt-4 mb-3">
+    Access Denied
+  </h1>
+  <p class="font-body-sm text-body-sm text-on-surface-variant mb-8">
+    You don't have permission to access this resource.
+  </p>
+  <a href="{{ url_for('dashboard.index') }}"
+     class="inline-flex items-center gap-2 bg-primary-container text-[#0A0A0A]
+            font-label-caps text-label-caps font-bold px-6 py-3 rounded-lg
+            hover:bg-primary-fixed transition-colors">
+    <span class="material-symbols-outlined text-sm">dashboard</span>
+    BACK TO DASHBOARD
+  </a>
+</div>
+{% endblock %}
